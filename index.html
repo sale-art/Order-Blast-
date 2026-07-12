@@ -140,7 +140,13 @@ tr:hover td{background:#fafaf8}
     </table>
   </div>
   <div class="divider">
-    <div class="field"><label>WhatsApp message template</label><textarea id="tpl" rows="5">Hello {name}! 👋 This is Smartech. We noticed you showed interest in our {product}. Are you ready to place your order today? 🔥 We offer FREE delivery nationwide and you PAY ONLY on delivery — zero risk! Your order will arrive within 3 days. Reply YES if you are ready and we will process your order immediately. Stock is very limited — don't miss out!</textarea></div>
+    <div class="field"><label>WhatsApp message template</label><textarea id="tpl" rows="5">Hello {name}! 👋 This is Smartech. We noticed you showed interest in our {product}. Are you ready to place your order today? 🔥 We offer FREE delivery nationwide and you PAY ONLY on delivery — zero risk!
+
+{delivery}
+
+{address}
+
+Reply YES if you are ready and we will process your order immediately. Stock is very limited — don't miss out!</textarea></div>
     <div class="bbar">
       <button class="btn bwa blg" onclick="startQueue()">📱 WhatsApp all selected</button>
       <button class="btn bem" onclick="doEmail()">✉ Email all selected</button>
@@ -580,7 +586,115 @@ function edit(id){
   renderTable();
 }
 
-function fill(tpl,o){return tpl.replace(/{name}/g,o.name).replace(/{product}/g,o.product).replace(/{state}/g,o.state||'your state');}
+
+// ── FULL PICKUP ADDRESS DATABASE ──
+var PICKUP_ADDRESSES = {
+  lagos:{label:'Lagos',address:'Home Delivery — Our agent will deliver directly to your door.'},
+  abuja:{label:'Abuja (FCT)',address:'Smartech Pickup — Utako Outlet\nPlot 113, I.V.W. Osisiogu Street, Beside Utako Police Station, Utako, Abuja\n(Open 24 Hours Every Day)'},
+  kano:{label:'Kano',address:'Smartech Pickup — Kano Outlet\n1 Bompai Road, By Tafawa Balewa Way, Opposite Dominos Pizza, Kano\nMon-Sat: 7:30am-7pm'},
+  kaduna:{label:'Kaduna',address:'Smartech Pickup — Kaduna Outlet\n19/20 Jos Road, By Ahmadu Bello Way, Kaduna\nMon-Sat: 7:30am-7pm'},
+  portharcourt:{label:'Port Harcourt',address:'Smartech Pickup — Port Harcourt Outlet\n9 Stadium Road, Beside Benjack, Port Harcourt\nMon-Sat: 7am-6pm | Sun: 8am-3pm'},
+  ibadan:{label:'Ibadan',address:'Smartech Pickup — Ibadan Outlet\nTown Planning Complex, By Sumal Foods, Ring Road, Ibadan\nMon-Sat: 7:30am-7pm'},
+  enugu:{label:'Enugu',address:'Smartech Pickup — Enugu Outlet\n67 Zik Avenue, Uwani, Enugu\nMon-Sat: 7:30am-6pm | Sun: 8am-3pm'},
+  onitsha:{label:'Onitsha',address:'Smartech Pickup — Onitsha Outlet\n2 Awka Road, By DMGS Junction, Onitsha, Anambra\nMon-Sat: 8am-6pm'},
+  owerri:{label:'Owerri',address:'Smartech Pickup — Owerri Outlet\nPlot C31, Relief Road, By Relief Junction, Off Egbu Road, Owerri\nMon-Sat: 6:30am-7:30pm'},
+  benin:{label:'Benin City',address:'Smartech Pickup — Benin City Outlet\n112 Akpakpava Road, Benin City, Edo State\nMon-Sat: 6am-6pm | Sun: 7am-3pm'},
+  warri:{label:'Warri',address:'Smartech Pickup — Warri Outlet\n116 Effurun-Sapele Road, Effurun, Delta State\nMon-Sat: 7am-6pm'},
+  asaba:{label:'Asaba',address:'Smartech Pickup — Asaba Outlet\n445 Nnebisi Road, Opposite Zenith Bank, Asaba, Delta State\nMon-Sat: 8am-6pm'},
+  abeokuta:{label:'Abeokuta',address:'Smartech Pickup — Abeokuta Outlet\n62 Tinubu Street, Ita Eko, Abeokuta, Ogun State\nMon-Sat: 7:30am-7pm'},
+  ilorin:{label:'Ilorin',address:'Smartech Pickup — Ilorin Outlet\n151 Ibrahim Taiwo Road, Adjacent Chicken Republic, Ilorin, Kwara State\nMon-Sat: 7:30am-6pm'},
+  jos:{label:'Jos',address:'Smartech Pickup — Jos Outlet\nPlaza 1080, Yakubu Gowon Way, Dadin Kowa Second Gate, Jos\nMon-Sat: 8am-7pm'},
+  maiduguri:{label:'Maiduguri',address:'Smartech Pickup — Maiduguri Outlet\n10A Golden Plaza, Opposite Elkanemi College, Jos Road, Maiduguri\nMon-Sat: 8am-6pm'},
+  yola:{label:'Yola',address:'Smartech Pickup — Yola Outlet\nPlot 2, Bekaji Plaza, Bekaji Karewa Road, Jimeta, Yola, Adamawa\nMon-Sat: 8am-6pm'},
+  bauchi:{label:'Bauchi',address:'Smartech Pickup — Bauchi Outlet\nShop 7, Mai Jamaa Plaza, Yandoka Road, Bauchi\nMon-Sat: 8am-6pm'},
+  sokoto:{label:'Sokoto',address:'Smartech Pickup — Sokoto Outlet\n3/4 Maiduguri Road, Gawon Nama Area, Sokoto\nMon-Sat: 7am-6pm'},
+  minna:{label:'Minna',address:'Smartech Pickup — Minna Outlet\nAfter Mr Biggs, Beside NEPA Office, Farm Center, Tunga, Minna, Niger State\nMon-Sat: 7:30am-7pm'},
+  lokoja:{label:'Lokoja',address:'Smartech Pickup — Lokoja Outlet\n1 IBB Way, Adankolo, Lokoja, Kogi State\nMon-Sat: 7:30am-6pm'},
+  lafia:{label:'Lafia',address:'Smartech Pickup — Lafia Outlet\nOpposite Polaris Bank, Jos Road, Lafia, Nasarawa State\nMon-Sat: 7:30am-7pm'},
+  makurdi:{label:'Makurdi',address:'Smartech Pickup — Makurdi Outlet\n4 Old Otukpo Road, By Savannah Roundabout, Makurdi, Benue State\nMon-Sat: 7:30am-7pm'},
+  akure:{label:'Akure',address:'Smartech Pickup — Akure Outlet\n22 Oyemekun Road, Opposite SLOT, Akure, Ondo State\nMon-Sat: 7:30am-6:30pm'},
+  osogbo:{label:'Osogbo',address:'Smartech Pickup — Osogbo Outlet\nKM 3, Gbongan-Ibadan Road, NIPCO Filling Station, Osogbo, Osun State\nMon-Sat: 7:30am-7pm'},
+  aba:{label:'Aba',address:'Smartech Pickup — Aba Outlet\nAsa Road, Former NITEL Building, Aba, Abia State\nMon-Sat: 6am-7pm'},
+  umuahia:{label:'Umuahia',address:'Smartech Pickup — Umuahia Outlet\n8 Mission Hill, Opposite Villaroy Hotel, Umuahia, Abia State\nMon-Sat: 6am-7pm'},
+  uyo:{label:'Uyo',address:'Smartech Pickup — Uyo Outlet\n108 Oron Road, Beside First Bank, Uyo, Akwa Ibom State\nMon-Sat: 8am-7pm'},
+  calabar:{label:'Calabar',address:'Smartech Pickup — Calabar Outlet\n29 Ndidem Usang Iso Road, Calabar, Cross River State\nMon-Sat: 8am-6pm'},
+  yenagoa:{label:'Yenagoa',address:'Smartech Pickup — Yenagoa Outlet\nKpansia Epia, Opposite Wema Bank, Yenagoa, Bayelsa State\nMon-Sat: 6am-6pm'},
+  abakaliki:{label:'Abakaliki',address:'Smartech Pickup — Abakaliki Outlet\nCentral Park, Opposite International Market, Abakaliki, Ebonyi State\nMon-Sat: 7am-6pm'},
+  awka:{label:'Awka',address:'Smartech Pickup — Awka Outlet\nElite Shopping Complex, Enugu/Onitsha Expressway, Awka, Anambra State\nMon-Sat: 6am-6pm'},
+  ado:{label:'Ado Ekiti',address:'Smartech Pickup — Ado Ekiti Outlet\nSoladola Filling Station, Beside APC Secretariat, Ajilosun, Ado Ekiti\nMon-Sat: 7:30am-6:30pm'},
+  dutse:{label:'Dutse',address:'Smartech Pickup — Dutse Outlet\nGovernment House Roundabout, Dutse, Jigawa State\nMon-Sat: 7:30am-6pm'},
+  katsina:{label:'Katsina',address:'Smartech Pickup — Katsina Outlet\nAbudullahi Sarki Muktar Road, Along Kiddies Roundabout, Katsina\nMon-Sat: 7am-6pm'},
+  birnin:{label:'Birnin Kebbi',address:'Smartech Pickup — Birnin Kebbi Outlet\nAhmadu Bello Way, Opposite Alhaji Boye Coca-Cola Depot, Birnin Kebbi\nMon-Sat: 8am-6pm'},
+  damaturu:{label:'Damaturu',address:'Smartech Pickup — Damaturu Outlet\nShop 2, Adhaza Plaza, Gashuwa Road, Damaturu, Yobe State\nMon-Sat: 8am-6pm'},
+  jalingo:{label:'Jalingo',address:'Smartech Pickup — Jalingo Outlet\n106 White Castle Plaza, Barde Way, Jalingo, Taraba State\nMon-Sat: 7:30am-6pm'},
+  gusau:{label:'Gusau',address:'Smartech Pickup — Gusau Outlet\nC1, A.A. Master Plaza, Canteen Road, Gusau, Zamfara State\nMon-Sat: 8am-6pm'},
+  gombe:{label:'Gombe',address:'Smartech Pickup — Gombe Outlet\nShop 4, El-Zaks Plaza, Ashaka Road, Gombe\nMon-Sat: 8am-6pm'}
+};
+
+function getPickup(loc){
+  var l=(loc||'').toLowerCase();
+  if(l.includes('lagos'))return PICKUP_ADDRESSES.lagos;
+  if(l.includes('abuja')||l.includes('fct'))return PICKUP_ADDRESSES.abuja;
+  if(l.includes('kano'))return PICKUP_ADDRESSES.kano;
+  if(l.includes('kaduna'))return PICKUP_ADDRESSES.kaduna;
+  if(l.includes('port harcourt')||l.includes('phc')||l.includes('rivers'))return PICKUP_ADDRESSES.portharcourt;
+  if(l.includes('ibadan')||l.includes('oyo'))return PICKUP_ADDRESSES.ibadan;
+  if(l.includes('enugu'))return PICKUP_ADDRESSES.enugu;
+  if(l.includes('onitsha'))return PICKUP_ADDRESSES.onitsha;
+  if(l.includes('owerri')||l.includes('imo'))return PICKUP_ADDRESSES.owerri;
+  if(l.includes('benin')||l.includes('edo'))return PICKUP_ADDRESSES.benin;
+  if(l.includes('warri'))return PICKUP_ADDRESSES.warri;
+  if(l.includes('asaba')||l.includes('delta'))return PICKUP_ADDRESSES.asaba;
+  if(l.includes('abeokuta')||l.includes('ogun'))return PICKUP_ADDRESSES.abeokuta;
+  if(l.includes('ilorin')||l.includes('kwara'))return PICKUP_ADDRESSES.ilorin;
+  if(l.includes('jos')||l.includes('plateau'))return PICKUP_ADDRESSES.jos;
+  if(l.includes('maiduguri')||l.includes('borno'))return PICKUP_ADDRESSES.maiduguri;
+  if(l.includes('yola')||l.includes('adamawa'))return PICKUP_ADDRESSES.yola;
+  if(l.includes('bauchi'))return PICKUP_ADDRESSES.bauchi;
+  if(l.includes('sokoto'))return PICKUP_ADDRESSES.sokoto;
+  if(l.includes('minna')||l.includes('niger state'))return PICKUP_ADDRESSES.minna;
+  if(l.includes('lokoja')||l.includes('kogi'))return PICKUP_ADDRESSES.lokoja;
+  if(l.includes('lafia')||l.includes('nasarawa'))return PICKUP_ADDRESSES.lafia;
+  if(l.includes('makurdi')||l.includes('benue'))return PICKUP_ADDRESSES.makurdi;
+  if(l.includes('akure')||l.includes('ondo'))return PICKUP_ADDRESSES.akure;
+  if(l.includes('osogbo')||l.includes('osun'))return PICKUP_ADDRESSES.osogbo;
+  if(l.includes('umuahia')||l.includes('abia'))return PICKUP_ADDRESSES.umuahia;
+  if(l.includes('aba'))return PICKUP_ADDRESSES.aba;
+  if(l.includes('uyo')||l.includes('akwa'))return PICKUP_ADDRESSES.uyo;
+  if(l.includes('calabar')||l.includes('cross river'))return PICKUP_ADDRESSES.calabar;
+  if(l.includes('yenagoa')||l.includes('bayelsa'))return PICKUP_ADDRESSES.yenagoa;
+  if(l.includes('abakaliki')||l.includes('ebonyi'))return PICKUP_ADDRESSES.abakaliki;
+  if(l.includes('awka')||l.includes('anambra'))return PICKUP_ADDRESSES.awka;
+  if(l.includes('ado ekiti')||l.includes('ekiti'))return PICKUP_ADDRESSES.ado;
+  if(l.includes('dutse')||l.includes('jigawa'))return PICKUP_ADDRESSES.dutse;
+  if(l.includes('katsina'))return PICKUP_ADDRESSES.katsina;
+  if(l.includes('birnin kebbi')||l.includes('kebbi'))return PICKUP_ADDRESSES.birnin;
+  if(l.includes('damaturu')||l.includes('yobe'))return PICKUP_ADDRESSES.damaturu;
+  if(l.includes('jalingo')||l.includes('taraba'))return PICKUP_ADDRESSES.jalingo;
+  if(l.includes('gusau')||l.includes('zamfara'))return PICKUP_ADDRESSES.gusau;
+  if(l.includes('gombe'))return PICKUP_ADDRESSES.gombe;
+  return null;
+}
+
+function fill(tpl,o){
+  var stateStr=(o.state||o.location||'').toLowerCase();
+  var isLagos=stateStr.includes('lagos');
+  var delivery=isLagos?
+    'Since you are in Lagos, your delivery will arrive within 6 hours! 🚀':
+    'Your order will arrive within 3 days. 📦';
+  var pickup=getPickup(o.state||o.location||'');
+  var addrLine=pickup?
+    (isLagos?
+      '🏠 DELIVERY: '+pickup.address:
+      '📍 PICKUP ADDRESS:\n'+pickup.address):
+    '📍 PICKUP ADDRESS: Contact us for your nearest pickup location.';
+  return tpl
+    .replace(/{name}/g,o.name)
+    .replace(/{product}/g,o.product)
+    .replace(/{state}/g,o.state||o.location||'your state')
+    .replace(/{delivery}/g,delivery)
+    .replace(/{address}/g,addrLine);
+}
 
 function startQueue(){
   waTpl=g('tpl').value;
