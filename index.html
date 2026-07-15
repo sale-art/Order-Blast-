@@ -368,6 +368,32 @@ function parseBlocks(msgs){
     var sm=txt.match(/State[:\s]+([^\n]+)/i);
     if(sm)state=sm[1].trim();
 
+    // Extract exact pickup branch and address from Telegram order
+    var exactAddress='';
+    var pbLm=txt.match(/PICKUP\s*BRANCH\s*[:\-]+\s*([^\n]+)/i)||
+             txt.match(/PICKUP\s*[:\-]+\s*([^\n]+)/i);
+    if(pbLm&&pbLm[1]){
+      var pbVal=pbLm[1].trim().replace(/[*_]/g,'');
+      var emDash=pbVal.indexOf(' \u2014 ');
+      var dash=pbVal.indexOf(' - ');
+      if(emDash>-1){
+        exactAddress='Smartech Pickup \u2014 '+pbVal.slice(0,emDash).trim()+'\n'+pbVal.slice(emDash+3).trim();
+      } else if(dash>-1){
+        exactAddress='Smartech Pickup \u2014 '+pbVal.slice(0,dash).trim()+'\n'+pbVal.slice(dash+3).trim();
+      } else {
+        exactAddress=pbVal;
+      }
+    }
+    // Check for standalone ADDRESS field
+    var addrField=txt.match(/(?:^|\n)\s*ADDRESS\s*[:\-]+\s*([^\n]+)/i);
+    var hoursField=txt.match(/HOURS\s*[:\-]+\s*([^\n]+)/i);
+    if(addrField&&addrField[1]&&!exactAddress){
+      exactAddress=addrField[1].trim().replace(/[*_]/g,'');
+    }
+    if(hoursField&&hoursField[1]&&exactAddress){
+      exactAddress+='\n'+hoursField[1].trim();
+    }
+
     out.push({
       id:'o'+i+'_'+Date.now(),
       name:name,
@@ -375,6 +401,7 @@ function parseBlocks(msgs){
       wa:waFmt,
       email:em[0]||'',
       state:state,
+      exactAddress:exactAddress,
       via:waFmt&&em[0]?'both':waFmt?'wa':em[0]?'email':'none',
       sent:false,
       selected:true
@@ -682,12 +709,21 @@ function fill(tpl,o){
   var delivery=isLagos?
     'Since you are in Lagos, your delivery will arrive within 6 hours! 🚀':
     'Your order will arrive within 3 days. 📦';
-  var pickup=getPickup(o.state||o.location||'');
-  var addrLine=pickup?
-    (isLagos?
-      '🏠 DELIVERY: '+pickup.address:
-      '📍 PICKUP ADDRESS:\n'+pickup.address):
-    '📍 PICKUP ADDRESS: Contact us for your nearest pickup location.';
+  // Priority: 1) exact address from Telegram order, 2) database lookup
+  var hasExact=o.exactAddress&&o.exactAddress.trim().length>5;
+  var addrLine='';
+  if(hasExact){
+    addrLine=isLagos?
+      '🏠 DELIVERY:\n'+o.exactAddress:
+      '📍 PICKUP ADDRESS (from your order):\n'+o.exactAddress;
+  } else {
+    var pickup=getPickup(o.state||o.location||'');
+    addrLine=pickup?
+      (isLagos?
+        '🏠 DELIVERY: '+pickup.address:
+        '📍 PICKUP ADDRESS:\n'+pickup.address):
+      '📍 PICKUP ADDRESS: Contact us for your nearest pickup location.';
+  }
   return tpl
     .replace(/{name}/g,o.name)
     .replace(/{product}/g,o.product)
