@@ -245,6 +245,20 @@ window.addEventListener('beforeunload', function(){
   saveLog();
 });
 
+// Intercept keyboard refresh (F5, Ctrl+R) — save and re-render instead of losing state
+document.addEventListener('keydown', function(e){
+  if(e.key==='F5'||(e.ctrlKey&&e.key==='r')||(e.metaKey&&e.key==='r')){
+    if(orders.length>0){
+      e.preventDefault();
+      saveOrders();
+      saveLog();
+      renderTable();
+      renderLog();
+      alert2('pull-status','info','✅ Data saved — '+orders.length+' customers safe.');
+    }
+  }
+});
+
 function showImportMore(){
   g('card-setup').style.display='block';
   window.scrollTo({top:0,behavior:'smooth'});
